@@ -1,0 +1,8 @@
+---
+# Onboarding and offboarding packages from Hiera (eyaml, or any other backend) arrive as
+# Sensitive, so they never show in reports or logs, whether or not the data marks them.
+lookup_options:
+  mde_linux::onboarding_content:
+    convert_to: Sensitive
+  mde_linux::offboarding_content:
+    convert_to: Sensitive
