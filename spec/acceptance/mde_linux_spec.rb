@@ -2,6 +2,10 @@
 
 require 'spec_helper_acceptance'
 
+# RSpec runs a group's own examples before its nested groups, and 'an idempotent resource' is a
+# nested group, so every check after it is in a describe block of its own, to run after the
+# manifest is applied.
+#
 # The containers cannot be onboarded for real: the onboarding package is the Ansible role's test
 # fixture, Microsoft's layout with a made-up organisation, so the checks after onboarding are off.
 # Onboarding, health and offboarding are for a test device in a test tenant.
@@ -51,13 +55,17 @@ describe 'mde_linux' do
       its(:content) { is_expected.to include('onboardingInfo') }
     end
 
-    it 'writes the profile as given' do
-      expect(managed_profile.dig('antivirusEngine', 'enforcementLevel')).to eq('real_time')
-      expect(managed_profile.dig('edr', 'tags')).to eq([{ 'key' => 'GROUP', 'value' => 'acceptance' }])
+    describe 'the managed configuration profile' do
+      it 'is as given' do
+        expect(managed_profile.dig('antivirusEngine', 'enforcementLevel')).to eq('real_time')
+        expect(managed_profile.dig('edr', 'tags')).to eq([{ 'key' => 'GROUP', 'value' => 'acceptance' }])
+      end
     end
 
-    it 'reports the agent in the mde_linux fact, not onboarded' do
-      expect(module_fact('mde_linux')).to include('licensed' => false, 'app_version' => match(%r{\A\d+\.}))
+    describe 'the mde_linux fact' do
+      it 'reports the agent, not onboarded' do
+        expect(module_fact('mde_linux')).to include('licensed' => false, 'app_version' => match(%r{\A\d+\.}))
+      end
     end
   end
 
@@ -79,12 +87,14 @@ describe 'mde_linux' do
       end
     end
 
-    it 'kept, changed, added and deleted the right settings' do
-      profile = managed_profile
-      expect(profile.dig('antivirusEngine', 'enforcementLevel')).to eq('real_time')
-      expect(profile.dig('antivirusEngine', 'exclusions').map { |exclusion| exclusion['path'] }).to eq(['/var/lib/a', '/var/lib/b'])
-      expect(profile.dig('edr', 'tags')).to eq([{ 'key' => 'GROUP', 'value' => 'acceptance' }, { 'key' => 'GROUP', 'value' => 'merged' }])
-      expect(profile['cloudService']).to eq('enabled' => true)
+    describe 'the managed configuration profile' do
+      it 'kept, changed, added and deleted the right settings' do
+        profile = managed_profile
+        expect(profile.dig('antivirusEngine', 'enforcementLevel')).to eq('real_time')
+        expect(profile.dig('antivirusEngine', 'exclusions').map { |exclusion| exclusion['path'] }).to eq(['/var/lib/a', '/var/lib/b'])
+        expect(profile.dig('edr', 'tags')).to eq([{ 'key' => 'GROUP', 'value' => 'acceptance' }, { 'key' => 'GROUP', 'value' => 'merged' }])
+        expect(profile['cloudService']).to eq('enabled' => true)
+      end
     end
   end
 
